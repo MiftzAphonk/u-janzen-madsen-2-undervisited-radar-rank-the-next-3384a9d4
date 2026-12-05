@@ -7,22 +7,16 @@ deterministic output; runs in ~0.05 s per snapshot.
 
 ## How it works
 
-Each eligible game gets a breakout probability from a small logistic
-model fitted on the 12 public practice snapshots (8 features):
-
-- **Recent level** — mean daily visits over the last 3 active days.
-- **Sustained growth** — log-linear slope of daily visits. For launches
-  with fewer than 4 active days the slope is zeroed: a jump between two
-  days is launch noise, not growth, so new games are scored on launch
-  level instead.
-- **Coverage** — recent daily rate vs the rate the game needs to reach
-  100,000 visits in 30 days.
-- **Staying power** — favorites share and average session length,
-  winsorized (extreme values are noise in the simulation).
-- **Newness** — fewer days since release score higher.
-- **Trend quality** — R² of the log-linear fit (neutral for tiny windows).
-- **Spike penalty** — a single huge day relative to the recent rate is
-  discounted; breakouts are genuinely rising games, not one-day spikes.
+Each eligible game gets a breakout probability from an 18-feature
+logistic model fitted on the 12 public practice snapshots (L2 = 0.5).
+The eight base features are the standing entry's — recent level,
+sustained log-slope (zeroed for launches with fewer than 4 active days),
+coverage vs the rate needed to reach 100,000 visits in 30 days, favorites
+share and session length (winsorized), newness, trend R², and a one-day
+spike penalty — plus ten more: 7-day level and slope, acceleration,
+last-day level, total visits, launch level, a favorites × session
+interaction, a ≤2-day launch flag, and slope × level / slope × coverage
+interactions.
 
 The **week kind** is read off the median log-slope of all eligible
 games (viral weeks drift up, quiet weeks drift down). A week whose
@@ -37,8 +31,10 @@ and nothing at all when the expected score is below a small floor.
 
 ## Practice results
 
-11 of 13 public examples pass (see SCORES.md): the brief example and
-all three no-breakout weeks score 1.0; viral weeks score 0.47–0.86;
-quiet/normal weeks 0.44–0.77. The two misses are quiet weeks whose
-breakouts include flat games that only start rising after the snapshot
-— nothing in the data predicts those.
+Kit total **9.32 / 13** vs the standing entry's 8.40 / 13 (see SCORES.md):
+the brief example and all three no-breakout weeks score 1.0; viral weeks
+0.56–0.86; quiet/normal weeks 0.31–0.77. The one miss is a quiet week
+whose breakouts include flat games that only start rising after the
+snapshot — nothing in the data predicts those. Leave-one-snapshot-out
+total is 7.94 / 12, ahead of an 8-feature re-fit's 7.21 / 12, so the
+extra features generalize rather than just memorizing the practice set.
